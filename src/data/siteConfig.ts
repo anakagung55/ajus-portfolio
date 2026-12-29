@@ -37,7 +37,7 @@ export const siteConfig = {
       close: 'Close',
       headline: 'Data, BI & Full-Stack Engineer.',
       summary:
-        'I build Power BI reporting and data pipelines, full-stack web applications, and CRM workflow automation. Previously remote for a Melbourne digital consultancy, supporting Microsoft 365 and Entra ID operations.',
+        'I build Power BI reporting, data pipelines, and full-stack web applications—alongside workflow automation and Microsoft 365 operations.',
       caseStudies: 'View Projects',
       contactHire: 'Contact / Hire',
       resumes: 'Quick Resume',
@@ -279,7 +279,7 @@ export const siteConfig = {
       close: 'Tutup',
       headline: 'Engineer Data, BI & Full-Stack.',
       summary:
-        'Saya membangun laporan Power BI dan pipeline data, aplikasi web full-stack, serta otomasi alur kerja CRM. Sebelumnya bekerja remote untuk konsultan digital Melbourne, mendukung operasional Microsoft 365 dan Entra ID.',
+        'Saya membangun laporan Power BI, pipeline data, dan aplikasi web full-stack—serta otomasi alur kerja dan operasional Microsoft 365.',
       caseStudies: 'Lihat Proyek',
       contactHire: 'Kontak / Rekrut',
       resumes: 'CV Singkat',
@@ -558,7 +558,7 @@ export const siteConfig = {
       en: 'B.Sc. Computer Science (International Class)',
       id: 'S1 Ilmu Komputer (Kelas Internasional)',
     },
-    period: '2022 – Expected 2027', // TODO: confirm graduation month.
+    period: '2022 – 2026', // TODO: confirm graduation month.
     coursework: ['Data Mining & Analytics', 'Database Systems', 'Artificial Intelligence', 'Machine Learning Fundamentals'],
   },
   skills: [

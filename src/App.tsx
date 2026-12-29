@@ -32,6 +32,8 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [drawerMounted, setDrawerMounted] = useState(false)
   const [drawerVisible, setDrawerVisible] = useState(false)
+  const menuToggleRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
   const drawerCloseTimer = useRef<number | null>(null)
   const links = [
     { to: '/', label: t('home'), end: true },
@@ -45,6 +47,7 @@ function Header() {
   const closeDrawer = useCallback(() => {
     setMenuOpen(false)
     setDrawerVisible(false)
+    menuToggleRef.current?.focus()
     if (drawerCloseTimer.current !== null) window.clearTimeout(drawerCloseTimer.current)
     drawerCloseTimer.current = window.setTimeout(() => {
       setDrawerMounted(false)
@@ -76,8 +79,28 @@ function Header() {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeDrawer()
+      if (event.key === 'Escape') {
+        closeDrawer()
+        return
+      }
+      if (event.key !== 'Tab') return
+
+      const focusable = drawerRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+      if (!focusable?.length) {
+        event.preventDefault()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && (document.activeElement === first || !drawerRef.current?.contains(document.activeElement))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !drawerRef.current?.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
     }
+    drawerRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus()
     window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
@@ -101,9 +124,11 @@ function Header() {
         <div className="header-brand-group">
           <button
             aria-expanded={menuOpen}
+            aria-controls="mobile-navigation-drawer"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             className="icon-control mobile-menu-toggle"
             onClick={toggleDrawer}
+            ref={menuToggleRef}
             type="button"
           >
             <Menu size={19} />
@@ -132,7 +157,7 @@ function Header() {
         {drawerMounted && createPortal(
           <div className={`drawer-layer${drawerVisible ? ' is-visible' : ''}`}>
             <button aria-label="Close navigation menu" className="drawer-backdrop" onClick={closeDrawer} type="button" />
-            <aside aria-label="Mobile navigation" aria-modal="true" className="mobile-drawer" role="dialog">
+            <aside aria-label="Mobile navigation" aria-modal="true" className="mobile-drawer" id="mobile-navigation-drawer" ref={drawerRef} role="dialog">
               <div className="drawer-top">
                 <span className="mono-meta">Agung Ajus</span>
                 <button aria-label="Close navigation menu" className="icon-control" onClick={closeDrawer} type="button"><X size={18} /></button>

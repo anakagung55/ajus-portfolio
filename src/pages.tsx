@@ -1,8 +1,8 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowLeft, ArrowRight, Copy, ExternalLink, FileText, Grid2X2, List, Star, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Copy, ExternalLink, FileText, Grid2X2, List, Star, X } from 'lucide-react'
 import { ActionLink, CopyInviteLink } from './components'
 import { useToast } from './use-toast'
 import { useSite } from './use-site'
@@ -125,6 +125,27 @@ function DataNotice({ loading = false }: { loading?: boolean }) {
   const { t } = useSite()
   if (loading) return <p className="data-notice">{t('loading')}</p>
   return null
+}
+
+function useScrollReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element || !('IntersectionObserver' in window)) return
+
+    element.classList.add('reveal-pending')
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      element.classList.remove('reveal-pending')
+      element.classList.add('reveal-visible')
+      observer.unobserve(element)
+    }, { threshold: 0.08 })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return ref
 }
 
 function PageHeading({
@@ -353,8 +374,14 @@ function Capability({ title, detail, tags }: { title: string; detail: string; ta
 
 function ProjectRow({ project, view = 'list' }: { project: Project; view?: 'list' | 'grid' }) {
   const { language } = useSite()
+  const revealRef = useScrollReveal<HTMLAnchorElement>()
   return (
-    <Link className={`project-row${view === 'grid' ? ' project-card' : ''}`} to={`/projects/${project.slug}`}>
+    <Link className={`project-row reveal-item${view === 'grid' ? ` project-card${project.cover_url ? ' has-cover' : ''}` : ''}`} ref={revealRef} to={`/projects/${project.slug}`}>
+      {view === 'grid' && project.cover_url && (
+        <span aria-hidden="true" className="project-card-media">
+          <img alt="" loading="lazy" src={project.cover_url} />
+        </span>
+      )}
       <span className="mono-meta project-period">{project.period}</span>
       <span className="project-row-content">
         <strong>{language === 'en' ? project.title_en : project.title_id}</strong>
@@ -835,6 +862,7 @@ function ExperienceRole({ item, isMobile }: { item: Experience; isMobile: boolea
   const { language, t } = useSite()
   const [expanded, setExpanded] = useState(!isMobile)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const revealRef = useScrollReveal<HTMLElement>()
   const highlights = language === 'en' ? item.highlights_en : item.highlights_id
   const summary = language === 'en' ? item.summary_en : item.summary_id
   const initials = item.company.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
@@ -842,7 +870,7 @@ function ExperienceRole({ item, isMobile }: { item: Experience; isMobile: boolea
 
   return (
     <>
-      <article className="experience-entry">
+      <article className="experience-entry reveal-item" ref={revealRef}>
         <div className="experience-logo">
           {item.logo_url
             ? <img alt={`${item.company} logo`} loading="lazy" src={item.logo_url} />
@@ -861,42 +889,44 @@ function ExperienceRole({ item, isMobile }: { item: Experience; isMobile: boolea
               <span className="experience-location">{item.location} · {item.employment_type}</span>
               <span className="experience-role">{language === 'en' ? item.role_en : item.role_id}</span>
             </span>
-            <span aria-hidden="true" className={`expand-indicator${expanded ? ' expanded' : ''}`}>+</span>
+            <ChevronDown aria-hidden="true" className={`expand-indicator${expanded ? ' expanded' : ''}`} size={18} />
           </button>
-          <div className="experience-role-body" hidden={!expanded}>
-            <p className="experience-summary">{summary}</p>
-            <ul className="experience-details">
-              {highlights.map((detail) => <li key={detail}>{detail}</li>)}
-            </ul>
-            {item.tools.length > 0 && (
-              <div aria-label={t('tools')} className="skill-chip-list">
-                {item.tools.map((tool) => <SkillChip key={tool} skill={tool} />)}
-              </div>
-            )}
-            {(item.company_url || item.related_project_slug) && (
-              <div className="experience-links">
-                {item.company_url && <a className="text-link" href={item.company_url} rel="noreferrer" target="_blank">{item.company} <ExternalLink size={13} /></a>}
-                {item.related_project_slug && (
-                  <Link className="experience-project-link" to={`/projects/${item.related_project_slug}`}>
-                    {t('viewRelatedProject')} <ArrowRight aria-hidden="true" size={15} />
-                  </Link>
-                )}
-              </div>
-            )}
-            {gallery.length > 0 && (
-              <div className="experience-gallery">
-                {gallery.map((photo, index) => (
-                  <button
-                    aria-label={photo.caption || `${item.company} ${t('gallery')} ${index + 1}`}
-                    key={photo.path ?? photo.url}
-                    onClick={() => setLightboxIndex(index)}
-                    type="button"
-                  >
-                    <img alt={photo.caption || `${item.company} ${t('gallery')} ${index + 1}`} loading="lazy" src={photo.url} />
-                  </button>
-                ))}
-              </div>
-            )}
+          <div aria-hidden={!expanded} className={`experience-role-body${expanded ? ' is-expanded' : ''}`} inert={!expanded}>
+            <div className="experience-role-body-inner">
+              <p className="experience-summary">{summary}</p>
+              <ul className="experience-details">
+                {highlights.map((detail) => <li key={detail}>{detail}</li>)}
+              </ul>
+              {item.tools.length > 0 && (
+                <div aria-label={t('tools')} className="skill-chip-list">
+                  {item.tools.map((tool) => <SkillChip key={tool} skill={tool} />)}
+                </div>
+              )}
+              {(item.company_url || item.related_project_slug) && (
+                <div className="experience-links">
+                  {item.company_url && <a className="text-link" href={item.company_url} rel="noreferrer" target="_blank">{item.company} <ExternalLink size={13} /></a>}
+                  {item.related_project_slug && (
+                    <Link className="experience-project-link" to={`/projects/${item.related_project_slug}`}>
+                      {t('viewRelatedProject')} <ArrowRight aria-hidden="true" size={15} />
+                    </Link>
+                  )}
+                </div>
+              )}
+              {gallery.length > 0 && (
+                <div className="experience-gallery">
+                  {gallery.map((photo, index) => (
+                    <button
+                      aria-label={photo.caption || `${item.company} ${t('gallery')} ${index + 1}`}
+                      key={photo.path ?? photo.url}
+                      onClick={() => setLightboxIndex(index)}
+                      type="button"
+                    >
+                      <img alt={photo.caption || `${item.company} ${t('gallery')} ${index + 1}`} loading="lazy" src={photo.url} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </article>
@@ -980,42 +1010,14 @@ export function CertificatesPage() {
           const description = language === 'en' ? certificate.description_en : certificate.description_id
           const imageIndex = imageCertificates.findIndex((item) => item.id === certificate.id)
           return (
-            <article className="public-certificate-card" key={certificate.id}>
-              {certificate.media_url && certificate.media_type === 'image' && (
-                <button
-                  aria-label={`${t('preview')}: ${certificate.title}`}
-                  className="certificate-image-preview"
-                  onClick={() => setLightboxIndex(imageIndex)}
-                  type="button"
-                >
-                  <img alt={`${certificate.title} credential`} loading="lazy" src={certificate.media_url} />
-                </button>
-              )}
-              {certificate.media_url && certificate.media_type === 'pdf' && (
-                <a className="certificate-pdf-preview" href={certificate.media_url} rel="noreferrer" target="_blank">
-                  <FileText aria-hidden="true" size={25} />
-                  <span>PDF</span>
-                  <strong>{t('preview')} <ExternalLink aria-hidden="true" size={13} /></strong>
-                </a>
-              )}
-              <div className="certificate-card-content">
-                <span className="category-tag">{certificate.category}</span>
-                <h2>{certificate.title}</h2>
-                <div className="certificate-issuer">
-                  <span>{certificate.issuer}</span>
-                  {certificate.issue_date && <span className="mono-meta">{certificate.issue_date}</span>}
-                </div>
-                {certificate.credential_id && (
-                  <p className="credential-id"><span>{t('credentialId')}</span><code>{certificate.credential_id}</code></p>
-                )}
-                {description && <p className="certificate-description">{description}</p>}
-                {certificate.credential_url && (
-                  <a className="text-link verify-credential" href={certificate.credential_url} rel="noreferrer" target="_blank">
-                    {t('verifyCredential')} <ExternalLink aria-hidden="true" size={13} />
-                  </a>
-                )}
-              </div>
-            </article>
+            <CertificateCard
+              certificate={certificate}
+              description={description}
+              imageIndex={imageIndex}
+              key={certificate.id}
+              onPreview={setLightboxIndex}
+              t={t}
+            />
           )
         })}
         {filtered.length === 0 && !certificates.loading && <p className="empty-state">{t('noCertificates')}</p>}
@@ -1029,6 +1031,67 @@ export function CertificatesPage() {
         />
       )}
     </div>
+  )
+}
+
+function CertificateCard({
+  certificate,
+  description,
+  imageIndex,
+  onPreview,
+  t,
+}: {
+  certificate: Certificate
+  description: string
+  imageIndex: number
+  onPreview: (index: number) => void
+  t: (key: string) => string
+}) {
+  const revealRef = useScrollReveal<HTMLElement>()
+
+  return (
+    <article className="public-certificate-card reveal-item" ref={revealRef}>
+      {certificate.media_url && certificate.media_type === 'image' && (
+        <button
+          aria-label={`${t('preview')}: ${certificate.title}`}
+          className="certificate-image-preview"
+          onClick={() => onPreview(imageIndex)}
+          type="button"
+        >
+          <img alt={`${certificate.title} credential`} loading="lazy" src={certificate.media_url} />
+        </button>
+      )}
+      {certificate.media_url && certificate.media_type === 'pdf' && (
+        <a className="certificate-pdf-preview" href={certificate.media_url} rel="noreferrer" target="_blank">
+          <FileText aria-hidden="true" size={25} />
+          <span>PDF</span>
+          <strong>{t('preview')} <ExternalLink aria-hidden="true" size={13} /></strong>
+        </a>
+      )}
+      {(!certificate.media_url || !certificate.media_type) && (
+        <div aria-label={`${certificate.title} certificate preview unavailable`} className="certificate-pdf-preview certificate-placeholder" role="img">
+          <FileText aria-hidden="true" size={25} />
+          <span>{certificate.media_type === 'pdf' ? 'PDF' : 'CREDENTIAL'}</span>
+        </div>
+      )}
+      <div className="certificate-card-content">
+        <span className="category-tag">{certificate.category}</span>
+        <h2>{certificate.title}</h2>
+        <div className="certificate-issuer">
+          <span>{certificate.issuer}</span>
+          {certificate.issue_date && <span className="mono-meta">{certificate.issue_date}</span>}
+        </div>
+        {certificate.credential_id && (
+          <p className="credential-id"><span>{t('credentialId')}</span><code>{certificate.credential_id}</code></p>
+        )}
+        {description && <p className="certificate-description">{description}</p>}
+        {certificate.credential_url && (
+          <a className="text-link verify-credential" href={certificate.credential_url} rel="noreferrer" target="_blank">
+            {t('verifyCredential')} <ExternalLink aria-hidden="true" size={13} />
+          </a>
+        )}
+      </div>
+    </article>
   )
 }
 

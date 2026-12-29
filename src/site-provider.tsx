@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { siteConfig } from './data/siteConfig'
 import { SiteContext } from './site-context'
@@ -14,8 +14,25 @@ function getInitialTheme(): Theme {
 }
 
 export function SiteProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<'en' | 'id'>('en')
+  const [language, setLanguageState] = useState<'en' | 'id'>('en')
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const languageTimer = useRef<number | null>(null)
+
+  const setLanguage = useCallback((nextLanguage: 'en' | 'id') => {
+    if (nextLanguage === language) return
+    if (languageTimer.current !== null) window.clearTimeout(languageTimer.current)
+    document.documentElement.dataset.languageSwitching = 'true'
+    setLanguageState(nextLanguage)
+    languageTimer.current = window.setTimeout(() => {
+      delete document.documentElement.dataset.languageSwitching
+      languageTimer.current = null
+    }, 180)
+  }, [language])
+
+  useEffect(() => () => {
+    if (languageTimer.current !== null) window.clearTimeout(languageTimer.current)
+    delete document.documentElement.dataset.languageSwitching
+  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -35,7 +52,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, [language])
   const value = useMemo(
     () => ({ language, setLanguage, theme, toggleTheme, t }),
-    [language, theme, toggleTheme, t],
+    [language, setLanguage, theme, toggleTheme, t],
   )
 
   return (
