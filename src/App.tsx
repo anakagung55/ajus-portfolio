@@ -27,9 +27,48 @@ function ScrollToTop() {
   return null
 }
 
+function ScrollProgress() {
+  const indicatorRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    let frame = 0
+    let resizeObserver: ResizeObserver | null = null
+    const update = () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight
+        const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0
+        indicatorRef.current?.style.setProperty('transform', `scaleX(${progress})`)
+        frame = 0
+      })
+    }
+
+    update()
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(update)
+      resizeObserver.observe(document.documentElement)
+    }
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      resizeObserver?.disconnect()
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  return (
+    <div aria-hidden="true" className="scroll-progress-track">
+      <span className="scroll-progress-indicator" ref={indicatorRef} />
+    </div>
+  )
+}
+
 function Header() {
   const { t, language, setLanguage, theme, toggleTheme } = useSite()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const [drawerMounted, setDrawerMounted] = useState(false)
   const [drawerVisible, setDrawerVisible] = useState(false)
   const menuToggleRef = useRef<HTMLButtonElement>(null)
@@ -43,6 +82,16 @@ function Header() {
     { to: '/about', label: t('about'), end: true },
     { to: '/contact', label: t('contact'), end: true },
   ]
+
+  useEffect(() => {
+    const updateScrolledState = () => {
+      const next = window.scrollY > 12
+      setScrolled((current) => current === next ? current : next)
+    }
+    updateScrolledState()
+    window.addEventListener('scroll', updateScrolledState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrolledState)
+  }, [])
 
   const closeDrawer = useCallback(() => {
     setMenuOpen(false)
@@ -119,7 +168,7 @@ function Header() {
   )
 
   return (
-    <header className="site-header">
+    <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="header-inner">
         <div className="header-brand-group">
           <button
@@ -204,6 +253,7 @@ function Footer() {
       <span>AA · {siteConfig.name}</span>
       <span>{t('footer')}</span>
       <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+      {siteConfig.github && <a href={siteConfig.github} rel="noreferrer" target="_blank">GitHub</a>}
     </footer>
   )
 }
@@ -213,6 +263,7 @@ function SiteLayout() {
   return (
     <>
       <ScrollToTop />
+      <ScrollProgress />
       <Header />
       <main className="site-main">
         <div className="route-transition" key={location.pathname}>

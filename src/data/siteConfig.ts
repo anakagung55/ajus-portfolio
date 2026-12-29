@@ -8,6 +8,18 @@ export const siteConfig = {
   location: { en: 'Bali, Indonesia', id: 'Bali, Indonesia' },
   timezone: { en: 'UTC+8 (WITA)', id: 'UTC+8 (WITA)' },
   focus: { en: 'Data · Web · M365', id: 'Data · Web · M365' },
+  availabilityDetails: {
+    en: {
+      employment: 'Full-Time / Contract',
+      arrangement: 'Remote or Hybrid · WITA',
+      focus: 'Data/BI · Full-Stack · M365 Ops',
+    },
+    id: {
+      employment: 'Penuh Waktu / Kontrak',
+      arrangement: 'Remote atau Hybrid · WITA',
+      focus: 'Data/BI · Full-Stack · Operasional M365',
+    },
+  },
   ui: {
     en: {
       overview: 'Home',
@@ -46,6 +58,8 @@ export const siteConfig = {
       soon: 'Soon',
       pdfMissing: 'PDF not uploaded yet',
       featured: 'Selected Projects',
+      experienceSnapshot: 'Experience Snapshot',
+      viewFullExperience: 'View full experience',
       capabilities: 'What I Do',
       dataBi: 'Data & BI',
       fullStack: 'Full-Stack Web',
@@ -53,6 +67,7 @@ export const siteConfig = {
       endorsementsPreview: 'Recommendations',
       inviteEndorsement: 'Worked together? Feel free to leave a short note below.',
       writeRecommendation: 'Write a Recommendation',
+      hideRecommendationForm: 'Close recommendation form',
       recommendations: 'Recommendations',
       homeContact: 'Have a role or project in mind?',
       all: 'All',
@@ -209,6 +224,7 @@ export const siteConfig = {
       noEndorsements: 'No endorsements to review.',
       footer: '© 2026 Agung Ajus · Bali, Indonesia',
       directChannels: 'Direct channels',
+      availabilityDetails: 'Availability',
       validationRecommendation: 'Name and role must contain at least 2 characters; recommendation must contain at least 10.',
       validationRating: 'Rating must be a whole number from 1 to 5.',
       validationLinkedin: 'Enter a valid LinkedIn URL.',
@@ -288,6 +304,8 @@ export const siteConfig = {
       soon: 'Segera',
       pdfMissing: 'PDF belum diunggah',
       featured: 'Proyek Pilihan',
+      experienceSnapshot: 'Ringkasan Pengalaman',
+      viewFullExperience: 'Lihat pengalaman lengkap',
       capabilities: 'Yang Saya Kerjakan',
       dataBi: 'Data & BI',
       fullStack: 'Web Full-Stack',
@@ -295,6 +313,7 @@ export const siteConfig = {
       endorsementsPreview: 'Rekomendasi',
       inviteEndorsement: 'Pernah bekerja bersama? Silakan tinggalkan catatan singkat di bawah.',
       writeRecommendation: 'Tulis Rekomendasi',
+      hideRecommendationForm: 'Tutup formulir rekomendasi',
       recommendations: 'Rekomendasi',
       homeContact: 'Ada peluang kerja atau proyek?',
       all: 'Semua',
@@ -451,6 +470,7 @@ export const siteConfig = {
       noEndorsements: 'Tidak ada rekomendasi untuk ditinjau.',
       footer: '© 2026 Agung Ajus · Bali, Indonesia',
       directChannels: 'Kanal langsung',
+      availabilityDetails: 'Ketersediaan',
       validationRecommendation: 'Nama dan peran minimal 2 karakter; rekomendasi minimal 10 karakter.',
       validationRating: 'Penilaian harus berupa bilangan bulat dari 1 sampai 5.',
       validationLinkedin: 'Masukkan URL LinkedIn yang valid.',
@@ -573,6 +593,10 @@ export const siteConfig = {
     {
       title: { en: 'Frameworks', id: 'Framework' },
       items: ['React', 'Next.js', 'FastAPI', 'Streamlit', 'Node.js'],
+    },
+    {
+      title: { en: 'Cloud, M365 & Automation', id: 'Cloud, M365 & Otomasi' },
+      items: ['Microsoft 365', 'Entra ID', 'n8n', 'Zapier', 'Docker', 'Playwright'],
     },
   ],
   tools: [

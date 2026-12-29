@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Copy, ExternalLink, FileText, Grid2X2, List, Star, X } from 'lucide-react'
-import { ActionLink, CopyInviteLink } from './components'
+import { ActionLink } from './components'
 import { useToast } from './use-toast'
 import { useSite } from './use-site'
 import { categoryLabels, siteConfig } from './data/siteConfig'
@@ -132,17 +132,37 @@ function useScrollReveal<T extends HTMLElement>() {
 
   useEffect(() => {
     const element = ref.current
-    if (!element || !('IntersectionObserver' in window)) return
+    if (!element) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      element.classList.add('reveal-visible')
+      return
+    }
 
-    element.classList.add('reveal-pending')
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
+    const rect = element.getBoundingClientRect()
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      element.classList.add('reveal-visible')
+      return
+    }
+
+    let safetyTimer = 0
+    const reveal = () => {
+      if (element.classList.contains('reveal-visible')) return
       element.classList.remove('reveal-pending')
       element.classList.add('reveal-visible')
-      observer.unobserve(element)
-    }, { threshold: 0.08 })
+      observer?.disconnect()
+      window.clearTimeout(safetyTimer)
+    }
+    let observer: IntersectionObserver | null = null
+    element.classList.add('reveal-pending')
+    observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) reveal()
+    }, { threshold: 0.01, rootMargin: '0px 0px -10px 0px' })
     observer.observe(element)
-    return () => observer.disconnect()
+    safetyTimer = window.setTimeout(reveal, 1200)
+    return () => {
+      observer?.disconnect()
+      window.clearTimeout(safetyTimer)
+    }
   }, [])
 
   return ref
@@ -246,10 +266,12 @@ function ResumeDownload({
 export function OverviewPage() {
   const { t, language } = useSite()
   const featured = useApiData(loadFeaturedProjects, [])
+  const experiences = useApiData(loadPublishedExperiences, [])
   const resumes = useApiData(loadResumes, [])
   const endorsements = useApiData(loadApprovedEndorsements, [])
   const selectedResumes = resumes.data as Resume[]
   const selectedProjects = featured.data as Project[]
+  const selectedExperiences = experiences.data as Experience[]
   const approved = endorsements.data as Endorsement[]
 
   return (
@@ -316,6 +338,23 @@ export function OverviewPage() {
             </Link>
           ))}
           {selectedProjects.length === 0 && !featured.loading && <p className="empty-state">{t('noProjects')}</p>}
+        </div>
+      </section>
+
+      <section className="section-block" aria-labelledby="experience-snapshot-title">
+        <div className="section-heading">
+          <div><h2 id="experience-snapshot-title">{t('experienceSnapshot')}</h2></div>
+          <Link className="text-link" to="/experience">{t('viewFullExperience')} <ArrowRight size={15} /></Link>
+        </div>
+        <DataNotice loading={experiences.loading} />
+        <div className="experience-snapshot-list">
+          {selectedExperiences.slice(0, 3).map((item) => (
+            <div className="experience-snapshot-row" key={item.id}>
+              <span className="mono-meta">{item.period_label}</span>
+              <strong>{item.company}</strong>
+              <span>{language === 'en' ? item.role_en : item.role_id}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -871,12 +910,14 @@ function ExperienceRole({ item, isMobile }: { item: Experience; isMobile: boolea
   return (
     <>
       <article className="experience-entry reveal-item" ref={revealRef}>
-        <div className="experience-logo">
-          {item.logo_url
-            ? <img alt={`${item.company} logo`} loading="lazy" src={item.logo_url} />
-            : <span aria-label={`${item.company} monogram`}>{initials}</span>}
+        <div className="experience-entry-meta">
+          <div className="experience-logo">
+            {item.logo_url
+              ? <img alt={`${item.company} logo`} loading="lazy" src={item.logo_url} />
+              : <span aria-label={`${item.company} monogram`}>{initials}</span>}
+          </div>
+          <span className="mono-meta experience-period">{item.period_label}</span>
         </div>
-        <span className="mono-meta experience-period">{item.period_label}</span>
         <div className="experience-entry-main">
           <button
             aria-expanded={expanded}
@@ -1394,6 +1435,13 @@ export function ContactPage() {
   const { showToast } = useToast()
   const location = useLocation()
   const recommendations = useApiData(loadApprovedEndorsements, [])
+  const inviteRequested = new URLSearchParams(location.search).has('invite')
+  const recommendationRouteKey = `${location.pathname}${location.search}${location.hash}`
+  const shouldAutoOpenRecommendation = inviteRequested || location.hash === '#recommendations'
+  const [recommendationOverride, setRecommendationOverride] = useState<{ routeKey: string; open: boolean } | null>(null)
+  const recommendationOpen = recommendationOverride?.routeKey === recommendationRouteKey
+    ? recommendationOverride.open
+    : shouldAutoOpenRecommendation
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [honeypot, setHoneypot] = useState('')
@@ -1403,7 +1451,8 @@ export function ContactPage() {
   useEffect(() => {
     if (location.hash !== '#recommendations') return
     const timer = window.setTimeout(() => {
-      document.getElementById('recommendations')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      document.getElementById('recommendations')?.scrollIntoView({ behavior, block: 'start' })
     }, 80)
     return () => window.clearTimeout(timer)
   }, [location.hash])
@@ -1458,6 +1507,12 @@ export function ContactPage() {
           <div><span className="eyebrow">LinkedIn</span><a className="text-link" href={siteConfig.linkedin} rel="noreferrer" target="_blank">Agung Ajus <ExternalLink size={14} /></a></div>
           {siteConfig.github && <div><span className="eyebrow">GitHub</span><a className="text-link" href={siteConfig.github} rel="noreferrer" target="_blank">GitHub <ExternalLink size={14} /></a></div>}
           <div><span className="eyebrow">Timezone</span><span className="mono-meta">{siteConfig.timezone[language]}</span></div>
+          <div className="availability-block">
+            <span className="eyebrow">{t('availabilityDetails')}</span>
+            <strong>{siteConfig.availabilityDetails[language].employment}</strong>
+            <span>{siteConfig.availabilityDetails[language].arrangement}</span>
+            <span>{siteConfig.availabilityDetails[language].focus}</span>
+          </div>
         </aside>
         <form className="dossier-form contact-form" onSubmit={(event) => void submit(event)}>
           <div className="form-grid">
@@ -1489,15 +1544,35 @@ export function ContactPage() {
       <section aria-labelledby="recommendations-title" className="section-block recommendations-section" id="recommendations">
         <div className="section-heading">
           <div><h2 id="recommendations-title">{t('recommendations')}</h2></div>
-          <CopyInviteLink />
         </div>
-        <p className="form-intro">{t('inviteEndorsement')}</p>
+        <div className="recommendation-callout">
+          <p className="form-intro">{t('inviteEndorsement')}</p>
+          <button
+            aria-controls="recommendation-form-panel"
+            aria-expanded={recommendationOpen}
+            className="button-link secondary recommendation-toggle"
+            onClick={() => setRecommendationOverride({ routeKey: recommendationRouteKey, open: !recommendationOpen })}
+            type="button"
+          >
+            {recommendationOpen ? t('hideRecommendationForm') : t('writeRecommendation')}
+            <ArrowRight aria-hidden="true" size={15} />
+          </button>
+        </div>
         {approved.length > 0 && (
           <div className="endorsement-wall">
             {approved.map((endorsement) => <EndorsementCard endorsement={endorsement} key={endorsement.id} />)}
           </div>
         )}
-        <RecommendationForm highlighted={location.hash === '#recommendations'} />
+        <div
+          aria-hidden={!recommendationOpen}
+          className={`recommendation-form-collapse${recommendationOpen ? ' is-open' : ''}`}
+          id="recommendation-form-panel"
+          inert={!recommendationOpen}
+        >
+          <div className="recommendation-form-collapse-inner">
+            <RecommendationForm highlighted={location.hash === '#recommendations'} />
+          </div>
+        </div>
       </section>
     </div>
   )
