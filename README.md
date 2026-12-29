@@ -1,4 +1,7 @@
-# Agung Ajus — Portfolio
+# Agung Ajus — Operational Dossier
+
+Editorial portfolio and lightweight CMS built with Vite, React, TypeScript,
+React Router, and Supabase.
 
 ## Development
 
@@ -7,33 +10,31 @@ npm install
 npm run dev
 ```
 
-Portfolio copy, translations, links, capabilities, experience, certifications,
-and CV settings live in [`src/data/profile.ts`](./src/data/profile.ts). Case
-study content and categories live in [`src/data/projects.ts`](./src/data/projects.ts).
-The dark/light theme preference is saved in browser local storage.
+The app reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the Vite
+environment. Without those values, portfolio content and public form
+submissions use browser-local fallback data. Admin sign-in and Storage uploads
+require a configured Supabase project.
 
-## Replaceable assets
+## Supabase
 
-Replace the portrait at `public/images/profile.jpg`. If it is missing, the
-workspace shows an initials fallback.
+The client expects the existing `projects`, `resumes`, `endorsements`, and
+`messages` tables, the `increment_resume_download(target_slug)` RPC, and public
+read Storage buckets named `cv-files` and `project-media`. Public endorsement
+and contact forms insert only; admin access uses Supabase password
+authentication.
 
-Add project screenshots at these exact paths to replace their technical
-previews:
+Use `/admin` to review messages and recommendations, manage resume PDFs, and
+edit case studies.
 
-- `public/images/sivera.jpg`
-- `public/images/bluerock-operations.jpg`
-- `public/images/skillselect-forecaster.jpg`
-- `public/images/google-review-analytics.jpg`
+## Content and deployment
 
-CV downloads are configured in `src/data/profile.ts` and currently disabled
-with `cvReady: false`. Add PDFs at:
+Portfolio copy and bilingual interface strings are in `src/data/siteConfig.ts`.
+Local projects and CV slots are in `src/data/fallbackData.ts`; they are used
+only when remote data is unavailable. Place the profile image at
+`public/images/profile.jpg`. Upload CV PDFs through the admin dashboard.
 
-- `public/cv/agung-ajus-data-fullstack-en.pdf`
-- `public/cv/agung-ajus-data-fullstack-id.pdf`
-- `public/cv/agung-ajus-it-m365-en.pdf`
-- `public/cv/agung-ajus-it-m365-id.pdf`
-
-Set `cvReady: true` after the PDFs are in place.
+`vercel.json` and `public/_redirects` enable client-side route refreshes on
+Vercel and Cloudflare Pages.
 
 ## Checks
 
